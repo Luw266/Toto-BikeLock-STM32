@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设备与广告 · Toto</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0c111b;--panel:#151e2c;--line:#2a3647;--dim:#a2b1c6;--mint:#57e6bc;--ink:#eff4fc;--field:#0e1622}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}h1{font-size:28px;letter-spacing:.02em}h2{font-size:18px;line-height:26px;font-weight:650}
+.wrap{width:min(1120px,92%);margin:auto}
+header{background:#101722;border-bottom:1px solid #253040}
+nav,.brand,.heading,.connect,.connect span,h2,.row,a,button,.note,.state-wrap,.command,.pair,.pager,.edit-head,.line,.timing,.timing label,.stepper,.actions,.tools,dialog form{display:flex;align-items:center;gap:10px}
+nav{min-height:65px;gap:24px}
+.brand{font-weight:750;font-size:21px;letter-spacing:.05em}
+.brand .ico{width:36px;height:36px;color:var(--mint);stroke-width:1.9}
+.brandline{border-left:1px solid #344052;color:var(--dim);padding-left:22px;font-size:15px}
+a{color:#cdd8e8;text-decoration:none;gap:7px;font-size:14px}
+nav a:first-of-type{margin-left:auto}.ride{border:1px solid #3c4b5d;padding:7px 13px;border-radius:8px}
+a:hover,.tools button:hover{color:var(--mint)}
+.symbols{position:absolute;width:0;height:0}
+.ico{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+a .ico,.note .ico,.tools .ico,.timing .ico{width:16px;height:16px}
+h2 .ico{color:var(--mint);width:21px;height:21px}
+.heading,.row,.command,.edit-head{justify-content:space-between}
+.heading{margin:26px 0 21px}
+.connect{font-size:14px;color:#c3cedd;gap:18px}
+.connect span{gap:9px}.connect span+span{border-left:1px solid #354154;padding-left:18px}
+.connect span:before{content:"";width:7px;height:7px;background:#ffb36c;border-radius:50%}
+.connect .on:before{background:var(--mint);box-shadow:0 0 0 4px #50e4c311}
+.panels{display:grid;grid-template-columns: .89fr 1.11fr;gap:20px}
+section,dialog{border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:23px 25px;min-width:0}
+.serial,#adStatus,.edit-head span,.note,.timing span,.command{font-size:13px;color:var(--dim)}
+.serial{font-size:14px}#adStatus{text-align:right}#adStatus[data-tone=warn]{color:#ffbf79}#adStatus[data-tone=ok]{color:var(--mint)}
+button,input{font:inherit;color:inherit}
+button{padding:0 17px;min-height:43px;justify-content:center;gap:8px;border:1px solid #41516a;border-radius:9px;background:#1a2739;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+button:hover:not(:disabled){background:#293b52}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button.primary{background:var(--mint);border-color:transparent;color:#072a23;font-weight:700}
+button.primary:hover:not(:disabled){background:#82f1d1}
+button:disabled{cursor:not-allowed;opacity:.52}
+button.primary:disabled{opacity:1;background:#253245;color:#909eb5}
+button:active:not(:disabled){transform:translateY(1px)}
+.unit{display:flex;flex-direction:column;overflow:hidden}
+.stage{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;isolation:isolate;gap:13px;margin:12px -25px 14px;padding:9px 0}
+.stage:before,.stage:after{position:absolute;inset:0;content:"";z-index:-1}
+.stage:before{background:radial-gradient(ellipse at 50% 60%,#183d41,transparent 71%)}
+.stage:after{background-image:radial-gradient(#6fa29855 1px,transparent 1.3px);background-size:17px 17px;mask-image:radial-gradient(ellipse,#000,transparent 80%)}
+.state-wrap{font-size:27px;gap:10px}.state-wrap .ico{width:26px;height:26px;color:var(--mint)}.state-wrap.warn .ico{color:#ffb36c}
+.bike{width:90%;max-width:415px;height:auto;display:block}
+.command{padding:13px 0 15px;border-top:1px solid var(--line);font-size:14px}.command span+span{color:#d0dbe9;text-align:right}
+.pair button{flex:1;font-size:16px;min-height:47px}
+.note{justify-content:center;margin-top:15px;gap:7px}
+.preview{position:relative;isolation:isolate;border-radius:10px;margin:17px 0;background:#103b38;border:1px solid #256254;overflow:hidden;padding:10px 17px 14px}
+.preview:before{content:"";position:absolute;inset:0;background:radial-gradient(#60e6bcee 1px,transparent 1.4px) 0 0/9px 9px;mask-image:linear-gradient(110deg,transparent 48%,#0005 100%);z-index:-1}
+.preview .row{font-size:13px;color:#86f1ce}
+.pager{gap:4px}.pager span{margin-right:5px;color:#bcf3e1}
+.pager button,.stepper button,.tools button{background:none;color:inherit;border:0;padding:0;min-height:30px;min-width:30px;font-weight:400;border-radius:6px}
+.pager button:hover:not(:disabled){background:#2c6159}
+.pager .ico{width:16px;height:16px}
+#adPreview{display:flex;align-items:center;font-size:23px;line-height:1.36;min-height:62px;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600;color:#f1fffb}
+.preview.error #adPreview{color:#ffd2ab;font-size:15px}
+#progress{height:3px;position:absolute;left:0;right:0;bottom:0;background:var(--mint);transform-origin:left}
+.edit-head{font-size:14px;margin:0 0 10px}
+.items{display:grid;gap:9px}
+.line,.stepper{background:var(--field);border:1px solid #35445b;border-radius:8px;font-size:15px}
+.line{padding:0 12px;gap:12px}
+.line:focus-within,.stepper:focus-within{border-color:var(--mint);box-shadow:0 0 0 2px #52e3be1c}
+.line span{font:13px Consolas,monospace;color:#9cafc8;border-right:1px solid #36425a;padding-right:11px}
+.line.active span{color:var(--mint)}
+input{background:none;border:0;min-width:0;outline:none}
+input:focus-visible{outline:none}
+.line input{padding:10px 0;flex:auto;width:0}
+.line small{font-size:12px;color:#91a4be}
+.line.bad{border-color:#f0a770}.line.bad small{color:#ffc693}
+.timing{margin:14px 0 17px;color:#c9d5e5;font-size:14px;gap:8px}.timing label{gap:7px}
+.stepper{gap:0}.stepper button{font-size:19px;width:34px;min-height:34px}.stepper input{appearance:textfield;text-align:center;width:42px;color:var(--ink);font-weight:600}
+input::-webkit-inner-spin-button{appearance:none}
+.actions .primary{flex:auto}.actions button{min-height:45px}
+.logs{margin:20px 0 40px;padding:16px 25px 13px}.logs h2{font-size:16px}
+.tools{font-size:13px;color:var(--dim)}
+#expand[aria-expanded=false]{transform:rotate(-90deg)}
+#log{margin-top:12px;max-height:210px;overflow:auto;border-top:1px solid var(--line)}
+.entry{display:grid;grid-template-columns:75px 60px minmax(0,1fr);gap:8px;align-items:baseline;padding:9px 0;font-size:13px;color:#ced8e6}
+.entry+.entry{border-top:1px solid #273142}
+.entry time{color:#96a7bd;font:13px Consolas,monospace}
+.entry b{color:#90beff;font-weight:500}.entry b.good{color:var(--mint)}.entry b.warn{color:#ffc380}
+.entry span,.entry summary,.entry code{overflow-wrap:anywhere}
+.entry summary{cursor:pointer}.entry code{color:var(--dim);display:block;margin-top:4px}
+#log:empty:after{content:"暂无消息";display:block;color:var(--dim);text-align:center;padding:15px}
+dialog{width:min(400px,93vw);color:inherit}dialog::backdrop{background:#04070dbd}dialog p{margin:14px 0 24px;color:#c3d1e0}dialog form{justify-content:end}
+.danger{background:#b13a46;border:0;color:white}button.danger:hover:not(:disabled){background:#cd4856}
+@media(max-width:1010px){
+ .wrap{width:94%}.panels{gap:14px;grid-template-columns: .92fr 1.08fr}section{padding:19px 17px}.stage{margin-left:-17px;margin-right:-17px}
+ .actions button{padding:0 11px}.logs{padding-inline:17px}.note{font-size:12px}.timing{gap:5px}
+}
+@media(max-width:760px){
+ .wrap{width:min(94%,560px)}.panels{grid-template-columns:100%}
+ nav{gap:14px;min-height:55px}.brandline{display:none}.brand{font-size:18px;gap:6px}.brand .ico{width:29px}
+ a{font-size:13px;gap:4px}.ride{padding:6px 8px}
+ .heading{margin:17px 0 14px;flex-wrap:wrap}.heading h1{font-size:22px}
+ .connect{font-size:12px;gap:10px}.connect span+span{padding-left:10px}.connect span{gap:6px}
+ .stage{gap:4px;margin-block:7px;padding:4px 0}.bike{width:78%;max-width:302px}
+ .state-wrap{font-size:22px}.state-wrap .ico{width:21px}
+ .command{padding:10px 0}.note{margin-top:10px}.logs{margin-top:14px}
+ .preview{margin:14px 0;padding:8px 12px 11px}.pager button{min-width:34px;min-height:34px}
+ #adPreview{font-size:19px;min-height:53px}.edit-head span{font-size:12px}
+ .entry{grid-template-columns:62px 42px minmax(0,1fr);gap:6px}
+}
+@media(max-width:420px){
+ .heading{display:block}.connect{margin-top:9px;gap:14px}.connect span+span{padding-left:14px}
+ h2{font-size:16px;gap:7px}.timing{font-size:13px}.timing span{font-size:11px}
+ section,.logs{padding:15px 13px}.stage{margin-inline:-13px}
+ .actions button{font-size:14px;gap:5px;padding-inline:8px}.timing label .ico{display:none}
+ .line{padding-inline:10px;gap:8px}.line input{font-size:16px}.edit-head span{font-size:11px}
+ .preview .row{gap:4px}.pager{gap:0}.timing label{flex-shrink:0}.stepper input{width:34px}
+ #adStatus{font-size:12px;max-width:52%}.ads h2{flex-shrink:0}
+}
+@media(max-width:360px){nav{gap:9px}.timing span{display:none}.note{font-size:11px;gap:3px}.brand .ico{width:26px}.entry time{font-size:12px}}
+</style></head><body>
+<svg class="symbols" aria-hidden="true"><defs><symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="m5 16 4-8 3 8H5m7 0 5-9m2 9L16 4h-3M7 8h4"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol><symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0M12 14v3"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-5 0h10"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol><symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol><symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18m-16 0 1 14q0 1 1 1h10q1 0 1-1l1-14M9 6V3h6v3m-5 4v7m4-7v7"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 3 10l8 3 3 8 7-18Zm0 0L11 13"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="m7 5 11 7-11 7Z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="m5 15 12-12 4 4L9 19l-6 2ZM14 6l4 4"/></symbol><symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol></defs></svg>
+<header><nav class="wrap">
+ <div class="brand"><svg class="ico" aria-hidden="true"><use href="#i-bike"/></svg>Toto</div><span class="brandline">设备控制台</span>
+ <a href="/admin"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>运营后台</a><a class="ride" href="/ride/bike001">用车页<svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></a>
+</nav></header>
+<main class="wrap">
+ <div class="heading"><h1>设备与广告</h1>
+ <div class="connect" role="status"><span id="conn">网页连接中</span><span id="device">设备检测中</span></div></div>
+ <div class="panels">
+ <section class="unit" aria-label="设备控制">
+ <div class="row"><h2><svg class="ico" aria-hidden="true"><use href="#i-tune"/></svg>车辆控制</h2><span class="serial">001 号单车</span></div>
+ <div class="stage">
+ <div class="state-wrap" role="status"><svg class="ico" aria-hidden="true"><use id="stateIcon" href="#i-lock"/></svg><b id="state">等待设备</b></div>
+ <svg class="bike" viewBox="0 0 444 214" fill="none" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+ <linearGradient id="tube" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#a3ffe0"/><stop offset=".4" stop-color="#49e3b9"/><stop offset="1" stop-color="#14b797"/></linearGradient>
+ <g id="wheel">
+ <circle r="59" fill="#0f1925" stroke="#080e17" stroke-width="10"/>
+ <circle r="63" stroke="#466076" stroke-width="1.4"/><circle r="54" stroke="#8aa5b3" stroke-width="3"/>
+ <circle r="57" stroke="#25c7a4" stroke-width="1.4"/>
+ <g stroke="#445769" stroke-width=".85"><path transform="rotate(0)" d="M-4 0L0 -53"/><path transform="rotate(15)" d="M4 0L0 -53"/><path transform="rotate(30)" d="M-4 0L0 -53"/><path transform="rotate(45)" d="M4 0L0 -53"/><path transform="rotate(60)" d="M-4 0L0 -53"/><path transform="rotate(75)" d="M4 0L0 -53"/><path transform="rotate(90)" d="M-4 0L0 -53"/><path transform="rotate(105)" d="M4 0L0 -53"/><path transform="rotate(120)" d="M-4 0L0 -53"/><path transform="rotate(135)" d="M4 0L0 -53"/><path transform="rotate(150)" d="M-4 0L0 -53"/><path transform="rotate(165)" d="M4 0L0 -53"/><path transform="rotate(180)" d="M-4 0L0 -53"/><path transform="rotate(195)" d="M4 0L0 -53"/><path transform="rotate(210)" d="M-4 0L0 -53"/><path transform="rotate(225)" d="M4 0L0 -53"/><path transform="rotate(240)" d="M-4 0L0 -53"/><path transform="rotate(255)" d="M4 0L0 -53"/><path transform="rotate(270)" d="M-4 0L0 -53"/><path transform="rotate(285)" d="M4 0L0 -53"/><path transform="rotate(300)" d="M-4 0L0 -53"/><path transform="rotate(315)" d="M4 0L0 -53"/><path transform="rotate(330)" d="M-4 0L0 -53"/><path transform="rotate(345)" d="M4 0L0 -53"/></g>
+ <rect x="-3" y="-44" width="6" height="14" rx="2" fill="#ffbe58" transform="rotate(58)"/>
+ <circle r="9" stroke="#99acb8" stroke-width="3" fill="#293d4c"/><circle r="4" fill="#dae4ec"/>
+ </g>
+</defs>
+<path d="M20 201H424" stroke="#34495b"/><ellipse cx="222" cy="202" rx="196" ry="4" fill="#09111b" opacity=".7"/>
+<use href="#wheel" x="111" y="136"/><use href="#wheel" x="333" y="136"/>
+<path d="M44 132a67 67 0 0 1 132-12M266 136a67 67 0 0 1 109-52" stroke="#94a8bb" stroke-width="3"/>
+<path d="M111 136L61 65H141M111 136L142 65" stroke="#738a99" stroke-width="2"/>
+<path d="M54 64H143M81 59h45" stroke="#a2b5bd" stroke-width="4"/><rect x="47" y="65" width="9" height="8" rx="2" fill="#fa8366"/>
+<path d="M57 94Q87 52 143 79L111 136Z" fill="#174943" stroke="#27ae94"/>
+<path d="M71 90Q98 73 123 82" stroke="#45d9ad" stroke-width="3"/>
+<path d="M193 79L175 24M299 64L287 21" stroke="#afbbc5" stroke-width="6"/>
+<path d="M156 21Q153 14 164 15L198 18Q205 22 193 25L170 30Q159 31 156 21Z" fill="#243544" stroke="#9daeb6" stroke-width="1.7"/>
+<path d="M287 23L275 12H250" stroke="#abbfc9" stroke-width="5"/>
+<path d="M248 12H265" stroke="#435869" stroke-width="9"/>
+<path d="M261 15C317 26 283 54 308 86" stroke="#92acbe" stroke-width="1.5"/>
+<path d="M111 136L186 56L210 142Z" stroke="#071722" stroke-width="10"/>
+<path d="M111 136L186 56L210 142Z" stroke="url(#tube)" stroke-width="6"/>
+<path d="M186 56L210 142Q251 142 309 73M296 49L312 89L333 136" stroke="#07202a" stroke-width="14"/>
+<path d="M186 56L210 142Q251 142 309 73M296 49L312 89L333 136" stroke="url(#tube)" stroke-width="10"/>
+<path d="M194 84Q209 124 235 114Q252 109 301 62" stroke="url(#tube)" stroke-width="6"/>
+<path d="M209 142Q229 145 262 117" stroke="#bcffeb" stroke-width="2"/>
+<path d="M305 65L367 65L333 136" stroke="#93aab8" stroke-width="2"/>
+<path d="M309 33H386L376 64H318Z" fill="#182935" stroke="#8eaab9" stroke-width="2.5"/>
+<path d="M315 36L322 61" stroke="#51687b" stroke-width="2"/><path d="M323 36L328.5 61" stroke="#51687b" stroke-width="2"/><path d="M331 36L335 61" stroke="#51687b" stroke-width="2"/><path d="M339 36L341.5 61" stroke="#51687b" stroke-width="2"/><path d="M347 36L348 61" stroke="#51687b" stroke-width="2"/><path d="M355 36L354.5 61" stroke="#51687b" stroke-width="2"/><path d="M363 36L361 61" stroke="#51687b" stroke-width="2"/><path d="M371 36L367.5 61" stroke="#51687b" stroke-width="2"/><path d="M379 36L374 61" stroke="#51687b" stroke-width="2"/>
+<path d="M314 45H381M318 55H378" stroke="#51687b" stroke-width="2"/>
+<path d="M308 33H387" stroke="#c3d0d8" stroke-width="3.5"/>
+<rect x="309" y="69" width="14" height="10" rx="3" fill="#8eacb3"/><path d="M323 71v6" stroke="#ffebaf" stroke-width="3"/>
+<path d="M112 125L210 124A18 18 0 1 1 209 160L111 146A11 11 0 0 1 112 125Z" fill="#1f3441" stroke="#91aaba" stroke-width="1.6"/>
+<path d="M111 136L166 139" stroke="#39dfb5" stroke-width="3"/>
+<circle cx="210" cy="142" r="13" fill="#14202d" stroke="#537083" stroke-width="2"/>
+<path d="M210 142L225 168" stroke="#b4c7d0" stroke-width="5"/><path d="M216 168H235" stroke="#72899c" stroke-width="6"/>
+<circle cx="210" cy="142" r="4" fill="#d2eff0"/>
+<circle cx="111" cy="136" r="4" fill="#d2eff0"/>
+<path d="M49 172H23M37 161H9M403 136H429M403 145H418" stroke="#40736e" stroke-width="2"/>
+</svg>
+ </div>
+ <div class="command"><span>指令回执</span><span role="status" id="ack">暂无操作</span></div>
+ <div class="pair"><button class="primary" id="open" disabled><svg class="ico" aria-hidden="true"><use href="#i-unlock"/></svg>开锁</button><button class="primary" id="lock" disabled><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>关锁</button></div>
+ <p class="note"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>模拟操作不创建订单，扫码行程中禁用。</p>
+ </section>
+ <section class="ads" aria-label="屏幕广告轮播">
+ <div class="row"><h2><svg class="ico" aria-hidden="true"><use href="#i-monitor"/></svg>屏幕广告</h2><span id="adStatus" role="status">读取中…</span></div>
+ <div class="preview">
+  <div class="row"><span>轮播预览</span><div class="pager"><span id="adPage"></span>
+  <button id="prevAd" aria-label="上一条" disabled><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg></button>
+  <button id="pauseAd" aria-label="暂停预览" disabled><svg class="ico" aria-hidden="true"><use href="#i-pause"/></svg></button>
+  <button id="nextAd" aria-label="下一条" disabled><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
+  <div id="adPreview">正在加载广告…</div>
+  <div id="progress"></div>
+ </div>
+ <div class="edit-head"><strong>广告内容</strong><span>每条约 26 个汉字，留空跳过</span></div>
+ <div class="items"><label class="line"><span>01</span><input type="text" autocomplete="off" class="ad-line" aria-label="第 1 条广告" maxlength="79" placeholder="输入第 1 条广告" disabled><small></small></label>
+<label class="line"><span>02</span><input type="text" autocomplete="off" class="ad-line" aria-label="第 2 条广告" maxlength="79" placeholder="输入第 2 条广告" disabled><small></small></label>
+<label class="line"><span>03</span><input type="text" autocomplete="off" class="ad-line" aria-label="第 3 条广告" maxlength="79" placeholder="输入第 3 条广告" disabled><small></small></label></div>
+ <div class="timing"><label for="seconds"><svg class="ico" aria-hidden="true"><use href="#i-time"/></svg>每条停留</label><div class="stepper"><button id="less" aria-label="减少一秒" disabled>−</button><input id="seconds" type="number" inputmode="numeric" min="3" max="60" step="1" value="5" disabled><button id="more" aria-label="增加一秒" disabled>+</button></div>秒 <span>（3–60 秒）</span></div>
+ <div class="actions"><button class="primary" id="sendContent" disabled><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg>发布到屏幕</button><button id="clearContent" disabled><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>清空广告</button></div>
+ </section>
+ </div>
+ <section class="logs">
+  <div class="row"><h2><svg class="ico" aria-hidden="true"><use href="#i-terminal"/></svg>消息记录</h2><div class="tools"><button id="emptyLog"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>清空记录</button><button aria-label="折叠消息记录" id="expand" aria-expanded="true" aria-controls="log"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button></div></div>
+  <div id="log" role="log" aria-live="off" tabindex="0" aria-label="最近消息"></div>
+ </section>
+</main>
+<dialog id="confirmClear" aria-labelledby="clearTitle"><h2 id="clearTitle">清空全部广告？</h2><p>已发布的广告将被移除，屏幕恢复默认用车提示。未发布的编辑也会丢失。</p><form method="dialog"><button value="cancel" autofocus>取消</button><button class="danger" value="clear">确认清空</button></form></dialog>
+<script src="/display.js"></script><script src="/display-editor.js"></script><script src="/console.js"></script></body></html>

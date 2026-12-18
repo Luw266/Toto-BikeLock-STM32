@@ -1,0 +1,62 @@
+/* 原生主机测试直接链接量产版表单与 HTTP 解析器，不接触串口。 */
+#include <assert.h>
+#include <string.h>
+#include <stdio.h>
+#include "Services/portal.h"
+static Endpoint old={"192.168.31.71",1883};
+static SetupForm form;
+static const char *ticket="SAMPLE123";
+static const char *reply;
+static bool saved;
+
+static void feed(unsigned id,const char *text){
+    while(*text)PortalData(id,(unsigned char)*text++);
+}
+static void req(unsigned id,const char *body){
+    char h[200];
+    snprintf(h,sizeof h,"POST /save HTTP/1.1\r\nHost: 192.168.4.1\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %u\r\n\r\n",(unsigned)strlen(body));
+    feed(id,h);
+    assert(PortalResponse(&old,ticket,&form,&reply,&saved)==-1);
+    feed(id,body);
+    assert(PortalResponse(&old,ticket,&form,&reply,&saved)==(int)id);
+}
+int main(void){
+    char buffer[244];
+    PortalReset();
+    feed(2,"GET / HTTP/1.1\r\nHost: 192.168.");
+    feed(3,"GET /favicon.ico HTTP/1.1\r\nHost: 192.168.4.1\r\n\r\n");
+    assert(PortalResponse(&old,ticket,&form,&reply,&saved)==3 && strstr(reply,"404"));
+    feed(2,"4.1\r\n\r\n");
+    assert(PortalResponse(&old,ticket,&form,&reply,&saved)==2 && !saved);
+    assert(strstr(reply,"192.168.31.71")&&strstr(reply,"1883")&&strstr(reply,ticket)&&strstr(reply,"</html>"));
+    printf("配网页 %zu 字节\n",strlen(reply));
+    req(0,"ticket=SAMPLE123&ssid=&password=&host=10.2.3.4&port=2883");
+    assert(saved&&!form.ssid[0]&&form.target.port==2883);
+    RideUrl(buffer,sizeof buffer,&form.target);
+    assert(!strcmp(buffer,"http://10.2.3.4:8088/ride/bike001"));
+    req(1,"ticket=SAMPLE123&ssid=A+%2C%22&password=demo%5C%2B123&host=172.31.1.4&port=1883");
+    assert(saved && JoinCommand(buffer,sizeof buffer,&form));
+    assert(!strcmp(buffer,"AT+CWJAP=\"A \\,\\\"\",\"demo\\\\+123\"\r\n"));
+    assert(!strstr(reply,"demo"));
+    req(4,"ticket=SAMPLE123&reset=1");
+    assert(saved&&form.reset&&!strcmp(form.target.host,NET_DEFAULT_HOST));
+    const char *bad[]={
+        "ticket=x&reset=1","ticket=SAMPLE123&ssid=&password=x&host=10.0.0.1&port=1883",
+        "ticket=SAMPLE123&ssid=&password=&host=127.0.0.1&port=1883",
+        "ticket=SAMPLE123&ssid=&password=&host=10.1.0.1&port=65536",
+        "ticket=SAMPLE123&ssid=&password=&host=10.1.0.1&port=8088",
+        "ticket=SAMPLE123&ssid=&password=&host=10.1.0.1&port=9001",
+        "ticket=SAMPLE123&ssid=&password=&host=10.1.0.1&port=1883&port=3000",
+        "ticket=SAMPLE123&ssid=x%0D%0A&password=12345678&host=10.1.0.1&port=1883",
+        "ticket=SAMPLE123&ssid=&password=&host=192.168.31.71%00&port=1883",
+        "ticket=SAMPLE123&ssid=&password=&host=192.168.31.71%&port=1883",
+        "ticket=SAMPLE123&ssid=a&password=1234&host=10.0.0.1&port=1883"
+    };
+    for(unsigned i=0;i<sizeof bad/sizeof bad[0];i++){req(1,bad[i]);assert(!saved);}
+    for(int i=0;i<2100;i++)PortalData(3,'x');
+    assert(PortalResponse(&old,ticket,&form,&reply,&saved)==3&&!saved);
+    feed(1,"GET / HTTP/1.1\r\nHost: example.com\r\n\r\n");
+    assert(PortalResponse(&old,ticket,&form,&reply,&saved)==1&&!saved&&!strstr(reply,ticket));
+    puts("配网表单、分片、多连接、复位、动态地址与异常输入测试通过");
+    return 0;
+}

@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toto · 管理员登录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4ef;color:#153e34;font:16px/1.65 system-ui;min-height:100svh;display:grid;place-items:center}
+form{width:min(92vw,400px);padding:32px;background:white;border-radius:22px}b,a{color:#007655}h1{font-size:25px}input,button{width:100%;font:inherit;padding:12px;border:1px solid #bdcec5;border-radius:10px;margin:8px 0}button{color:white;background:#09664f;border:0;cursor:pointer}p{font-size:14px;color:#58746d}#error{color:#96442a}
+</style><form><b>Toto　/　运营后台</b><h1>管理员登录</h1>
+<label>管理口令<input type="password" required autocomplete="current-password"></label>
+<p>口令保存在服务电脑的 host/admin-code.txt。仅在可信局域网内使用。</p>
+<button>登录</button><p id="error" role="alert"></p><a href="/ride/bike001">进入骑行页 →</a></form>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.querySelector('input').value.trim()})});
+    if(r.ok)return location.reload();
+    document.querySelector('#error').textContent=(await r.json()).error;
+  }catch{document.querySelector('#error').textContent='服务暂时不可用，请稍后重试'}
+};
+</script></html>

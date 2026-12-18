@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f6f1">
+<title>Toto · 001 号单车</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f1;color:#143931;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:500px;margin:auto;padding:18px 18px 42px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:2px 2px 20px}header strong{font-size:21px;letter-spacing:.06em}header small{font-size:12px;letter-spacing:.1em;margin-left:6px}
+#live{font-size:13px;color:#855520}#live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}#live.on{color:#007456}
+article{background:white;border-radius:24px;overflow:hidden;box-shadow:0 5px 18px #183c3009}
+.hero{padding:22px 22px 0;background:#d9f3e5}h1{font-size:27px;line-height:1.3;letter-spacing:.015em;margin:4px 0 0}#number{letter-spacing:.12em;font-size:13px;color:#366354;font-weight:650}
+svg{display:block;margin:auto;width:100%;max-height:180px}section{padding:21px}p{margin:0}small,.muted,summary{color:#537168;font-size:13px}
+.data{display:grid;grid-template-columns:1.3fr 1fr;margin-bottom:16px}.data b{display:block;font-size:clamp(21px,6vw,28px);letter-spacing:-.025em}.data div+div{padding-left:20px;border-left:1px solid #e2ede7}
+button{display:block;border:0;border-radius:15px;width:100%;height:55px;background:#006b52;color:white;font:700 18px system-ui;cursor:pointer;margin-top:15px}button:disabled{background:#e0eae5;color:#536d62;cursor:default}
+button:active:enabled{background:#004632}button.end{background:#143931}
+#message{color:#9b4619;margin-top:10px}#message:empty,[hidden]{display:none!important}
+.price{border-top:1px solid #e4ece7;margin-top:18px;padding-top:15px}
+.price span{font-size:13px;color:#007456}#rate{margin-top:5px}
+h2{font-size:18px;margin:26px 2px 12px}#orders{background:#fff;padding:0 18px;border-radius:18px}
+details{padding:15px 0}details+details{border-top:1px solid #e4ece7}summary{cursor:pointer;color:#173c32;list-style:none}summary::-webkit-details-marker{display:none}summary b{font-size:16px}details p{font-size:13px;color:#537168;overflow-wrap:anywhere;margin-top:8px}
+#empty{padding:18px 0}.bill{margin-top:8px;overflow-wrap:anywhere}footer{text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<header><strong>Toto<small>校园单车</small></strong><span id="live" role="status">正在连接</span></header>
+<article>
+<div class="hero">
+<div id="number">BIKE · 001</div><h1 id="title" aria-live="polite">正在获取车辆状态</h1>
+<svg viewBox="0 0 336 160" fill="none" aria-hidden="true">
+<circle cx="247" cy="48" r="31" fill="#ffd07d"/>
+<path d="M0 129Q42 35 130 105Q191 147 261 80Q302 48 336 94V160H0" fill="#b4e4cc"/>
+<path d="M0 143Q48 109 133 136T336 110V160H0" fill="#8ed7b4"/>
+<ellipse cx="167" cy="143" rx="128" ry="6" fill="#549b7e" opacity=".45"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<g stroke="#183d37" stroke-width="6" fill="#eafff5" fill-opacity=".38"><circle cx="96" cy="106" r="36"/><circle cx="238" cy="106" r="36"/></g>
+<path d="M96 106L133 55L158 106H96M133 55L210 55L158 106M238 106L203 36" stroke="#008063" stroke-width="8"/>
+<path d="M203 36L199 28H221M133 55L126 36M114 35H139" stroke="#183d37" stroke-width="6"/>
+<path d="M216 43H258L252 65H228Z" fill="#f5a536" stroke="#98550c" stroke-width="2"/>
+<path d="M233 48L236 60M244 48L245 60" stroke="#ffdc97" stroke-width="3"/>
+<circle cx="158" cy="106" r="10" fill="#ffb33c" stroke="#183d37" stroke-width="3"/>
+<path d="M158 106L166 120H176M63 61H86M42 73H66" stroke="#183d37" stroke-width="4"/>
+</g></svg>
+</div>
+<section>
+<div class="data" id="data" hidden><div><small>骑行时长</small><b id="time"></b></div><div><small id="feeTitle">预估费用</small><b id="fee"></b></div></div>
+<p id="hint">正在同步单车信息…</p><p class="muted bill" id="bill"></p>
+<button id="action" disabled>请稍候</button>
+<p id="message" role="alert"></p>
+<div class="price"><div class="row"><strong>计费规则</strong><span>模拟计费 · 不扣款</span></div>
+<p id="rate" class="muted"></p></div>
+</section>
+</article>
+<h2>我的骑行记录</h2>
+<div id="orders"><p id="empty" class="muted">暂无骑行记录</p></div>
+<footer class="muted">仅显示此浏览器最近 20 笔订单</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const money=cents=>'¥'+(cents/100).toFixed(2);
+const duration=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
+const date=ts=>new Date(ts).toLocaleString('zh-CN',{hour12:false});
+let lastHistory='',busy=false,version=0,operation='',timer;
+function historyList(rows){
+  const key=JSON.stringify(rows);
+  if(key===lastHistory)return;
+  lastHistory=key;
+  const orders=el('orders');
+  if(!rows.length)return;
+  orders.replaceChildren();
+  for(const r of rows){
+    const entry=document.createElement('details');
+    entry.innerHTML='<summary><div class="row"><strong></strong><b></b></div><small></small></summary><p></p><p></p>';
+    entry.querySelector('strong').textContent=date(r.started||r.ended);
+    entry.querySelector('b').textContent=r.status==='done'?money(r.cents):'未计费';
+    entry.querySelector('small').textContent='001 号单车 · '+(r.status==='done'?duration(r.duration):'已取消')+'　查看详情';
+    entry.querySelector('p').textContent=r.reason||'还车时间 '+date(r.ended);
+    entry.lastElementChild.textContent='订单号 '+r.id+' · 首 '+r.blockMs/60000+' 分钟 '+money(r.base)+'，续段 '+money(r.extra);
+    orders.append(entry);
+  }
+}
+function render(d){
+  const r=d.mine;
+  const recent=d.history[0];
+  if(r) sessionStorage.setItem('ride',r.id);
+  const bill=!r&&recent&&recent.id===sessionStorage.getItem('ride')?recent:null;
+  const done=bill?.status==='done';
+  const view=r||(done?bill:null);
+  const tariff=d.tariff, block=tariff.blockMs/60000;
+  el('rate').textContent=(r?'本单已锁定费率。':done?'下次用车按当前费率。':'')+'首 '+block+' 分钟 '+money(tariff.base)+'，之后每 '+block+' 分钟 '+money(tariff.extra)+'，不足一段按一段计算。';
+  el('live').className=d.online?'on':'';
+  el('live').textContent=d.online?'车辆在线':'车辆离线';
+  el('data').hidden=!view?.started;
+  el('bill').textContent=view?'订单号 '+view.id:'';
+  if(view){
+    el('time').textContent=duration(view.duration);
+    el('feeTitle').textContent=done?'本次费用':'预估费用';
+    el('fee').textContent=money(view.cents);
+  }
+  let title='车辆使用中', hint='请等待车辆空闲。', action='暂不可用';
+  operation='';
+  if(r){
+    if(r.status==='opening'){
+      title='正在开锁';hint='等待车辆确认，成功后开始计时。';action='正在开锁…';
+    }else if(r.status==='closing'){
+      title='正在还车';hint='等待车辆确认，确认后显示本次账单。';action='正在关锁…';
+    }else{
+      title='骑行中';hint=r.reason||'请注意骑行安全，停好车后结束骑行。';action='结束骑行';
+      if(d.canEnd)operation='end&id='+encodeURIComponent(r.id);
+    }
+  }else if(d.state?.startsWith('ALARM ')){
+    title=d.state==='ALARM (MOTION)'?'移动告警':'车辆告警';hint='告警解除后可用车。';
+  }else if(d.updating){
+    title='固件升级中';hint='等待设备完成升级并恢复服务。';
+  }else if(done||d.canStart){
+    title=done?'已还车':'可以用车';
+    hint=done?'行程已结束，账单已保存。':bill?.reason||'点击下方按钮开锁，车辆确认后开始计费。';
+    action=done?'再次用车':'立即用车';
+    if(d.canStart)operation='start';
+    else if(d.state!=='RETURNED')action='车辆暂不可用';
+  }
+  if(!d.online){
+    if(!done){title='等待车辆上线';hint=r?'行程信息已保存，正在等待车辆同步。':'请确认开发板已接通电源并连接网络。'}
+    operation='';action='等待连接';
+  }
+  el('title').textContent=title;
+  el('hint').textContent=hint;
+  el('action').textContent=action;
+  el('action').className=d.canEnd?'end':'';
+  el('action').disabled=busy||!operation;
+  historyList(d.history);
+}
+async function refresh(){
+  clearTimeout(timer);
+  const v=++version;
+  const ctl=new AbortController(), deadline=setTimeout(()=>ctl.abort(),4200);
+  try{
+    const res=await fetch('/api/ride',{cache:'no-store',signal:ctl.signal});
+    if(!res.ok)throw Error();
+    const data=await res.json();
+    if(v===version)render(data);
+  }catch{
+    if(v!==version)return;
+    operation='';el('action').disabled=true;el('action').textContent='正在重连…';
+    el('live').textContent='服务断开';el('live').className='';
+    el('hint').textContent='请连接与单车相同的 Wi-Fi，恢复后自动同步。';
+  }finally{
+    clearTimeout(deadline);
+    if(v===version)timer=setTimeout(refresh,document.hidden?5000:800);
+  }
+}
+el('action').onclick=async()=>{
+  if(busy||!operation)return;
+  busy=true;version++;clearTimeout(timer);el('action').disabled=true;
+  el('message').textContent='';
+  el('action').textContent=operation==='start'?'正在开锁…':'正在还车…';
+  const ctl=new AbortController(),deadline=setTimeout(()=>ctl.abort(),5000);
+  try{
+    const res=await fetch('/api/ride?action='+operation,{method:'POST',headers:{'X-Bike-Action':'ride'},signal:ctl.signal});
+    const reply=await res.json();
+    if(res.ok)sessionStorage.setItem('ride',reply.id);
+    else el('message').textContent=reply.error;
+  }catch{el('message').textContent='未收到请求结果，请以车辆同步状态为准。'}
+  finally{busy=false;clearTimeout(deadline);refresh()}
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refresh()});
+refresh();
+</script>
+</body>
+</html>

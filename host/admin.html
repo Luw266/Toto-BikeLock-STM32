@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toto · 运营后台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f3;color:#13382e;font:15px/1.5 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#103a32;color:#fff}nav,main{width:min(1180px,94%);margin:auto}
+nav,.row,.actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}nav{min-height:72px;padding:14px 0}nav strong{font-size:22px;letter-spacing:.06em;display:flex;align-items:center;gap:12px}nav span{color:#b3ccc4;border-left:1px solid #43665e;padding-left:16px}
+a{color:inherit;text-decoration:none;font-weight:600}nav a:hover{text-decoration:underline}.space{flex:1}.row{justify-content:space-between}main{padding:30px 0 48px}
+h1,h2,p{margin:0}h1{font-size:27px}h2{font-size:18px}small,.muted{color:#5c736a;font-size:13px}
+button,select,input{border:1px solid #d7e2dd;border-radius:9px;background:white;color:#173d34;font:inherit;padding:9px 12px;min-width:0}button,select{cursor:pointer}button:hover{background:#ebf6ef}button:disabled{opacity:.48;cursor:default}button.primary,.primary{background:#08664f;color:white;border:none;font-weight:600}button.primary:hover{background:#104d40}nav button{background:transparent;color:#d1e6dc;border-color:#527168}nav button:hover{background:#29574e}
+.stats,.columns{display:grid;gap:16px;margin-top:20px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.columns{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.card{border:1px solid #dde7e1;background:white;border-radius:16px;padding:21px;min-width:0}.stats strong{display:block;font-size:clamp(24px,2.5vw,32px);letter-spacing:-.03em;margin:6px 0}.stats .main{background:#115d4b;color:white;border-color:#115d4b}.main small{color:#c9eadd}
+.stats{grid-template-columns:repeat(5,minmax(0,1fr))}.stats .alarm{border-color:#f0d1c7;background:#fff8f5}.stats .alarm strong{color:#9b3425}.stats .alarm.active{background:#9b3425;color:white}.stats .alarm.active small,.stats .alarm.active strong{color:#fff1e9}
+aside{display:grid;gap:16px}.badge{display:inline-block;font-size:13px;background:#edf2ef;color:#586a64;padding:4px 10px;border-radius:20px;white-space:nowrap}.good{background:#dff6e8;color:#096541}.warn{background:#fff1db;color:#884907}.alert{color:#a43c24}.dot:before{content:"";display:inline-block;background:currentColor;border-radius:50%;width:7px;height:7px;margin-right:7px;vertical-align:2px}
+.orders{padding:0;overflow:hidden}.pad{padding:20px}.actions{gap:8px}.actions input{width:170px;flex:1}.actions select{max-width:124px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;text-align:left;white-space:nowrap}th,td{padding:15px 14px;border-bottom:1px solid #edf1ef}td:first-child,th:first-child{padding-left:20px}th{color:#5d736a;font-weight:500;background:#f6f9f7;font-size:13px}td small{display:block;margin-top:4px}tbody tr:hover{background:#f7faf9}.empty{text-align:center;color:#637d73;padding:64px 16px}td:last-child{padding-right:20px;text-align:right}td button{font-size:13px;padding:5px 11px}aside label{display:flex;justify-content:space-between;align-items:center;margin:12px 0}aside input{width:100px}aside p{margin-top:10px;overflow-wrap:anywhere}aside button,aside a{display:block;width:100%;margin-top:15px;text-align:center;padding:11px;border-radius:10px}aside a{background:#e7f5ed;color:#08664f}
+#live{font-size:24px;font-weight:700;margin-top:15px}dialog{width:min(92vw,460px);border-radius:20px;border:1px solid #d1e2d9;color:inherit;padding:24px}dialog::backdrop{background:#0d302870}dialog p{margin:16px 0;overflow-wrap:anywhere}dialog small{display:block}#error:not(:empty){margin:12px 0}
+@media(max-width:960px){.columns{grid-template-columns:100%}aside{grid-row:1;grid-template-columns:1fr 1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){nav,.row{gap:10px}nav span{display:none}nav{font-size:13px}nav strong{font-size:18px}nav button{padding:5px}nav svg{width:32px}.stats{grid-template-columns:1fr 1fr;gap:9px}.card:not(.orders),.pad{padding:15px}aside{grid-template-columns:1fr}.actions{flex:1 1 auto}.actions input{width:130px}.stats strong{font-size:23px}main{padding-top:18px}th,td{padding:12px 10px}.orders{grid-row:1}.columns{gap:12px}}
+.performance{margin-top:16px}
+.performance .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+.performance strong{display:block;font-size:21px}
+.performance th:last-child{text-align:right}
+.performance progress{width:clamp(44px,9vw,115px);height:9px;accent-color:#08664f;margin-right:9px}
+.performance .muted{margin-top:10px;overflow-wrap:anywhere}
+@media(max-width:640px){.performance th,.performance td{padding:9px 5px}.performance strong{font-size:18px}}
+#runBins{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin:13px 0 5px}
+#runBins span{height:17px;background:#e5ece8;border-radius:3px}
+#runBins .received{background:#128061}#runBins .emptyMinute{background:#d68a33}
+#runExport{font-size:14px;color:#08664f;text-decoration:underline;text-underline-offset:3px}
+#runList{max-width:100%}
+#runBody{border-top:1px solid #edf1ef;padding-top:14px;margin-top:16px}
+#powerBar{height:10px;border-radius:6px;overflow:hidden;display:flex;margin-top:15px;background:#e7eeeb}
+#powerBar span{transition:width .2s;background:#0e7761}
+#powerBar span:nth-child(2){background:#e6a242}
+#powerBar span:last-child{background:#85949e}
+#firmwareLog li,#faultLog li{margin:8px 0}
+#firmwareLog,#faultLog{padding-left:20px}
+#faultLog code{display:block;overflow-wrap:anywhere;color:#48645b;margin-top:4px}
+#lanForm{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:16px 0}
+#lanForm[hidden]{display:none}
+#lanForm label{display:grid;gap:5px;font-size:13px;color:#48645b;min-width:0}
+#lanHost{width:100%;min-width:155px}#lanPort{width:110px}#lanCard p{margin-top:7px;overflow-wrap:anywhere}
+#lanCard summary{cursor:pointer;font-weight:600;color:#08664f;margin-top:12px}
+#lanCard li{margin:6px 0}#lanCard ol{padding-left:22px}
+</style>
+<header><nav><strong><svg viewBox="0 0 46 32" width="46" fill="none" stroke="#c6f671" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="21" r="8"/><circle cx="36" cy="21" r="8"/><path d="M10 21l8-12h13L22 21H10m12 0L15 5m-4 0h8m17 16L29 3h7"/></svg>Toto</strong><span>运营后台</span><div class="space"></div><a href="/console">设备与广告</a><a href="/ride/bike001">用车页 ↗</a><button id="exit">退出</button></nav></header>
+<main><div class="row"><h1>运营概览</h1><small id="sync">正在同步</small><a href="/analytics" style="color:#08664f">运营分析与报表 →</a></div><p id="error" role="alert" class="alert"></p>
+<section class="stats">
+<div class="card main">今日订单<strong id="today">—</strong><small id="all"></small></div>
+<div class="card">今日模拟收入<strong id="sum">—</strong><small>按今日结算时间统计</small></div>
+<div class="card">累计模拟收入<strong id="total">—</strong><small>仅统计已完成订单</small></div>
+<div class="card">今日设备在线率<strong id="percent">—</strong><small id="samples">服务运行时每 5 秒采样</small></div>
+<div class="card alarm" id="alarmCard">告警<strong id="alarmCount">0</strong><small id="alarmText">最近无告警</small><small id="motion"></small></div>
+</section>
+<section class="card" style="margin-top:20px">
+<div class="row"><h2>防盗告警</h2><div class="actions">
+<label>移动灵敏度 <select id="level"><option value="1">低</option><option value="2">中</option><option value="3">高</option></select></label>
+<button id="applyLevel" disabled>应用设置</button>
+<button id="clearAlarm" class="primary" disabled>解除当前告警</button></div></div>
+<p id="levelInfo" class="muted"></p><p id="alarmFeedback" role="status"></p>
+<details id="alarmDetails"><summary style="cursor:pointer;margin-top:12px">告警历史 <span id="alarmTotal"></span></summary>
+<div class="scroll"><table><thead><tr><th>触发时间</th><th>来源</th><th>解除时间</th><th>持续时长</th></tr></thead><tbody id="alarmRows"></tbody></table></div>
+<div class="row pad"><small id="alarmPage"></small><div class="actions"><button id="alarmPrev">上一页</button><button id="alarmNext">下一页</button></div></div></details>
+</section>
+<section class="card" style="margin-top:16px">
+<div id="lanCard">
+<div class="row"><h2>网络与手机配网</h2><span id="lanState" class="badge">等待配置</span></div>
+<p id="lanLive"></p><p class="muted" id="lanDevice"></p>
+<details id="lanPanel"><summary>设置电脑地址与端口 · 查看配网步骤</summary>
+<form id="lanForm" hidden><label>本机局域网网卡<select id="lanHost" required></select></label>
+<label>MQTT 端口<input id="lanPort" type="number" required min="1" max="65535"></label>
+<button class="primary" id="lanSave">保存电脑配置</button></form>
+<p id="lanResult" role="status"></p>
+<p class="muted" id="lanHelp"></p>
+<ol><li>保持单车锁定，长按 KEY1 满 5 秒后松开。短按可以退出配网。</li>
+<li>手机连接屏幕显示的 Bike001 热点，输入临时密码。提示无互联网时选择保持连接。</li>
+<li>在浏览器打开 <b>http://192.168.4.1/</b>，填写本页电脑地址和端口。仅更换服务器时，Wi-Fi 名称和密码都留空。</li>
+<li>提交后查看屏幕提示，手机重新连回局域网。等本页显示“地址已核对”后扫码测试。</li></ol>
+<details><summary>提示无互联网或网页打不开</summary>
+<p>临时热点只能打开配网页。先确认手机仍连着屏幕上的 Bike001 热点，手机地址应为 192.168.4.x。若自动切回原网络，可暂时关闭原网络的自动加入和蜂窝数据，重新连接热点。使用 HTTP 打开配网页，完成后恢复手机设置。</p>
+<p>“已收到设置”只表示提交成功。请看板子是否提示保存成功。若提示检查电脑地址和端口，请核对电脑与板子能否互访。可以让电脑连接同一路由器的 5 GHz 网络，板子保持使用 2.4 GHz。</p>
+</details>
+<p class="muted">仅适用于 v6 及以上固件。热点限时 3 分钟。设置期间暂停用车，不影响本地移动告警。</p>
+</details>
+</div></section>
+<section class="card" style="margin-top:16px">
+<div class="row"><h2>设备自检</h2><span class="badge" id="checkState">等待上报</span></div>
+<p id="parts" style="margin:12px 0 4px"></p><p class="muted" id="memory"></p>
+<details style="margin-top:12px"><summary style="cursor:pointer">最近启动与故障记录</summary>
+<div id="deviceLog"></div></details>
+<details style="margin-top:12px"><summary style="cursor:pointer" id="faultSummary">故障现场</summary>
+<ul id="faultLog"></ul><p class="muted">仅显示设备复位后成功上报的现场。地址解析请使用对应版本的 ELF 文件。</p></details></section>
+<section class="card performance">
+<div class="row"><h2>屏幕与节能</h2><span class="badge" id="powerMode">等待设备上报</span></div>
+<p class="muted" id="powerHint">锁定后空闲 30 秒，背光调至 25%。空闲满 2 分钟后息屏。息屏时首次短按 KEY1 只唤醒屏幕。</p>
+<div id="powerStats" hidden>
+<div id="powerBar" role="img" aria-label="亮屏、调暗和息屏的累计时长占比"><span></span><span></span><span></span></div>
+<div class="summary"><div><small>亮屏</small><strong id="onTime"></strong></div><div><small>调暗</small><strong id="dimTime"></strong></div>
+<div><small>息屏</small><strong id="offTime"></strong></div><div><small>息屏唤醒</small><strong id="wakeCount"></strong></div></div>
+</div>
+<div class="actions" id="screenActions" style="margin-top:12px"><button disabled data-mode="wake">唤醒屏幕</button>
+<button disabled data-mode="keep">保持常亮</button><button disabled data-mode="auto">自动节能</button></div>
+<p class="muted" id="powerHelp"></p><p role="status" class="muted" id="powerResult"></p>
+</section>
+<section class="card performance">
+<div class="row"><h2>设备性能</h2><span class="badge" id="perfState">等待上报</span></div>
+<p class="muted" id="perfHint"></p>
+<div id="perfData" hidden>
+<div class="summary">
+<div><small>CPU 占用</small><strong id="cpuLoad"></strong></div>
+<div><small>FreeRTOS 可用堆</small><strong id="heapFree"></strong></div>
+<div><small>堆最小余量</small><strong id="heapLow"></strong></div>
+<div><small>接收积压峰值</small><strong id="rxPeak"></strong></div>
+</div>
+<div class="scroll"><table aria-label="任务负载与栈余量"><thead><tr><th>任务</th><th>CPU 占用</th><th>栈最小余量</th></tr></thead><tbody id="taskRows"></tbody></table></div>
+<p id="rxSummary" style="margin-top:12px"></p>
+<p class="muted" id="rxDetail"></p>
+<p class="muted" id="queueInfo"></p>
+<div id="scheduleData" hidden>
+<h3>任务调度</h3>
+<div class="summary">
+<div><small>锁控周期</small><strong>10 ms</strong></div>
+<div><small>最大启动延迟</small><strong id="lateTime"></strong></div>
+<div><small>跳过周期</small><strong id="missedPeriods"></strong></div>
+<div><small>显示任务循环</small><strong id="displayRate"></strong></div>
+</div>
+<p class="muted">延迟峰值和跳过次数自启动累计。显示循环为最近采样区间的每秒执行次数，包含事件唤醒。</p>
+</div>
+</div></section>
+<section class="card performance">
+<div class="row"><h2>整机运行记录</h2><span class="badge" id="runState">正在同步</span></div>
+<p id="runHint" class="muted"></p>
+<div class="row" style="margin-top:14px">
+<div class="actions"><select id="runLength" aria-label="采集时长"><option value="30">30 分钟</option><option value="1440">24 小时</option><option value="4320">72 小时</option></select><button id="runStart" class="primary" disabled>开始记录</button><button id="runStop" hidden>结束记录</button></div>
+<select id="runList" aria-label="选择运行记录" hidden></select></div>
+<p class="alert" id="runError" role="status"></p><p class="alert" id="runActionError" role="alert"></p>
+<div id="runBody" hidden>
+<div class="row"><small id="runPeriod"></small><a id="runExport" download>导出 CSV</a></div>
+<div id="runBins" role="img" aria-label="分时采样情况"></div>
+<small><span id="binLength"></span>绿色表示收到采样，橙色表示整段未收到，灰色表示尚未结束。</small>
+<div class="summary">
+<div><small>有效采样</small><strong id="runSamples"></strong></div>
+<div><small>采样间隔 ≥ 15 秒</small><strong id="runGaps"></strong></div>
+<div><small>CPU 峰值</small><strong id="runPeak"></strong></div>
+<div><small>板端重连</small><strong id="runReconnect"></strong></div>
+</div>
+<p id="runInfo"></p><p class="muted" id="runMemory"></p><p class="muted" id="runPeaks"></p><p class="muted" id="runDrops"></p>
+<p class="muted">升级或服务中断也可能造成采样空白。重连、异常和淘汰次数只统计采样中能确认的增量。</p>
+</div></section>
+<section class="card" style="margin-top:16px">
+<div class="row"><h2>固件升级</h2><span id="firmware" class="badge">等待版本上报</span></div>
+<p class="muted" id="otaInfo" role="status" style="margin:10px 0"></p>
+<progress id="otaProgress" hidden style="width:100%;accent-color:#08664f"></progress>
+<div class="actions"><select id="otaVersion" aria-label="目标版本"></select>
+<button class="primary" disabled id="otaStart">开始升级</button><button hidden id="otaCancel">取消下载</button></div>
+<p class="alert" id="otaError" role="alert"></p>
+<details style="margin-top:12px"><summary style="cursor:pointer">升级与回滚记录</summary><ol id="firmwareLog"></ol></details>
+</section>
+<div class="columns">
+<section class="card orders">
+<div class="row pad"><h2>骑行订单</h2><div class="actions"><input id="query" placeholder="搜索订单号" aria-label="搜索订单号"><select id="status" aria-label="订单状态"><option value="">全部状态</option><option value="opening">开锁中</option><option value="riding">骑行中</option><option value="closing">还车中</option><option value="done">已完成</option><option value="cancelled">已中止</option></select></div></div>
+<div class="scroll"><table><thead><tr><th>订单号 / 申请时间</th><th>状态</th><th>时长</th><th>模拟金额</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row pad"><small id="count"></small><div class="actions"><button id="prev">上一页</button><button id="next">下一页</button></div></div></section>
+<aside><div class="card"><div class="row"><h2>001 号单车</h2><span class="badge dot" id="online"></span></div><p id="live"></p><p id="activity" class="muted"></p><p id="last" class="muted"></p><a href="/console">调试开关锁与广告 →</a></div>
+<form class="card" id="pricing"><h2>计费规则</h2><p class="muted">首段和续段使用相同周期。修改仅影响后续订单。</p>
+<label>起步价（元）<input id="base" type="number" min="0.01" max="36" step=".01" required></label>
+<label>续段价（元）<input id="extra" type="number" min="0.01" max="36" step=".01" required></label>
+<label>每段（分钟）<input id="minutes" type="number" min="1" max="180" required></label>
+<button class="primary" id="save" disabled>保存计费规则</button><p id="feedback" role="status" class="muted"></p></form></aside></div>
+<dialog id="details"><div class="row"><h2>订单详情</h2><button id="close">关闭</button></div><div id="info"></div></dialog>
+</main><script>
+const $=id=>document.getElementById(id);
+const money=n=>'¥'+(n/100).toFixed(2);
+const time=n=>n?new Date(n).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'—';
+const duration=n=>[Math.floor(n/3600000),Math.floor(n/60000)%60,Math.floor(n/1000)%60].map(x=>String(x).padStart(2,'0')).join(':');
+const names={opening:'开锁中',riding:'骑行中',closing:'还车中',done:'已完成',cancelled:'已中止'};
+const states={LOCKED:'已锁车',RIDING:'骑行中',LOCKING:'还车中',UNLOCKING:'开锁中',RETURNED:'已还车','ALARM (DEMO)':'模拟告警','ALARM (MOTION)':'移动告警'};
+const price=r=>r.status==='cancelled'?'未计费':!r.started?'—':(r.ended?'':'预估 ')+money(r.cents);
+let page=1,seq=0,dirty=false,lastRows='';
+function show(r){
+  $('info').replaceChildren();
+  for(const [label,value] of Object.entries({'订单号':r.id,'订单状态':names[r.status],'开始时间':time(r.started),'结束时间':time(r.ended),
+    '骑行时长':duration(r.duration),'本单费率':'首 '+r.blockMs/60000+' 分钟 '+money(r.base)+'，每续一段 '+money(r.extra),
+    '模拟金额':price(r),'异常说明':r.reason||'无'})){
+    const p=document.createElement('p'),k=document.createElement('small');
+    k.textContent=label;p.append(k,value);$('info').append(p);
+  }
+  $('details').showModal();
+}
+$('close').onclick=()=>$('details').close();
+let alarmPage=1,levelDirty=false,sending=false,eventId='',pending=null;
+$('level').onchange=()=>{levelDirty=true};
+$('alarmPrev').onclick=()=>{alarmPage--;refresh()};
+$('alarmNext').onclick=()=>{alarmPage++;refresh()};
+async function changeAlarm(data){
+  if(sending)return;
+  sending=true;
+  $('applyLevel').disabled=$('clearAlarm').disabled=true;
+  $('alarmFeedback').textContent='正在提交…';
+  try{
+    await call('/api/alarm',data);
+    pending={...data,at:Date.now()};
+    if(data.action==='LEVEL')levelDirty=false;
+    $('alarmFeedback').textContent='已提交，等待设备确认…';
+  }catch(e){$('alarmFeedback').textContent=e.message}
+  finally{sending=false;refresh()}
+}
+$('applyLevel').onclick=()=>changeAlarm({action:'LEVEL',level:Number($('level').value)});
+$('clearAlarm').onclick=()=>changeAlarm({action:'CLEAR',event:eventId});
+function renderAlarms(d){
+  eventId=d.eventId;
+  alarmPage=d.alarmPage;
+  if(!levelDirty)$('level').value=d.level;
+  const live=d.online&&d.applied;
+  $('applyLevel').disabled=!!sending||!live;
+  $('clearAlarm').disabled=!!sending||!live||!eventId;
+  $('levelInfo').textContent=(live?'设备当前灵敏度为'+['','低','中','高'][d.applied]+(d.applied!==d.level?'，设置同步中':''):'等待设备同步')+'。解除告警后车辆仍保持锁定。';
+  if(pending){
+    const ok=live&&(pending.action==='CLEAR'?!eventId&&d.state==='LOCKED':d.applied===pending.level);
+    if(ok||Date.now()-pending.at>12000){
+      $('alarmFeedback').textContent=ok?(pending.action==='CLEAR'?'告警已解除，车辆已锁定':'灵敏度已生效'):'尚未确认，请核对设备状态';
+      pending=null;
+    }
+  }
+  $('alarmTotal').textContent='共 '+d.alarmCounts.total+' 条';
+  $('alarmPage').textContent=alarmPage+' / '+d.alarmPages+' 页';
+  $('alarmPrev').disabled=alarmPage===1;
+  $('alarmNext').disabled=alarmPage===d.alarmPages;
+  $('alarmRows').replaceChildren();
+  for(const a of d.history){
+    const row=$('alarmRows').insertRow();
+    for(const value of [time(a.occurred),a.source,a.cleared?time(a.cleared):'待解除',a.cleared?duration(a.cleared-a.occurred):'—'])
+      row.insertCell().textContent=value;
+  }
+}
+function renderHealth(d){
+  const h=d.health;
+  const ok=h&&h.status===1&&h.lcd&&d.motion!=='MISSING'&&!h.bad;
+  $('checkState').textContent=h?(ok?'运行正常':'请检查设备'):d.online?'等待自检上报':'离线';
+  $('checkState').className='badge '+(ok?'good':'warn');
+  const sensor={ARMED:'正常',CALIBRATING:'校准中',MISSING:'未响应',PAUSED:'暂停检测'};
+  $('parts').textContent=h?['屏幕读回'+(h.lcd?'正常':'异常'),'MPU6050 '+sensor[d.motion],'ESP8266 已连接','外部存储'+h.store].join(' · '):'暂无实时自检数据';
+  const states=['锁定','开锁中','骑行中','关锁中','已还车','模拟告警','移动告警'];
+  $('memory').textContent=h?[h.reason,'已运行 '+duration(h.uptime*1000),h.restored?'开机恢复'+states[h.recovered]+'，读回 '+h.ads+' 条广告':'本次从默认状态启动','存档序号 '+h.sequence,'待补传 '+h.pending+' 条'].join(' · '):'';
+  $('deviceLog').replaceChildren();
+  for(const log of d.logs||[]){
+    const p=document.createElement('p');p.style.marginTop='8px';
+    p.textContent=time(log.at)+'　'+log.note;
+    $('deviceLog').append(p);
+  }
+}
+let runSeq=0,runSending=false,activeRun=0,canRecord=false;
+function runButtons(){
+  $('runStart').hidden=$('runLength').hidden=!!activeRun;
+  $('runStop').hidden=!activeRun;
+  $('runStop').disabled=runSending;
+  $('runStart').disabled=runSending||!canRecord;
+}
+function renderRun({history,summary:s}){
+  const picker=$('runList'),selected=picker.value;
+  const key=history.map(h=>h.id).join(',');
+  if(picker.dataset.ids!==key){
+    picker.dataset.ids=key;
+    picker.replaceChildren(new Option('最近一次',''));
+    for(const h of history)picker.add(new Option('#'+h.id+' · '+time(h.started),String(h.id)));
+    if(history.some(h=>String(h.id)===selected))picker.value=selected;
+  }
+  picker.hidden=!history.length;
+  activeRun=history[0]?.active?history[0].id:0;
+  runButtons();
+  $('runStop').textContent='结束记录 #'+activeRun;
+  $('runBody').hidden=!s;
+  $('runState').className='badge'+(s?.active?' good':'');
+  $('runState').textContent=!s?'尚无记录':s.active?'记录中 · '+duration(s.elapsed):s.early?'已提前结束':'记录已结束';
+  $('runHint').textContent=activeRun?'后台正在记录 #'+activeRun+'，关闭网页后仍会继续。':
+    canRecord?'长测期间请保持电脑和板子供电，避免电脑休眠。':'请等待设备上报性能。历史记录可随时导出。';
+  if(!s)return;
+  $('runExport').href='/api/stability.csv?id='+s.id;
+  $('runPeriod').textContent='#'+s.id+' · '+time(s.started)+' 开始 · '+duration(s.elapsed)+' / '+duration(s.duration||1800000);
+  const interval=s.binMs||60000;
+  $('binLength').textContent='每格 '+interval/60000+' 分钟。';
+  $('runSamples').textContent=s.samples+' 份';
+  $('runGaps').textContent=s.gaps+' 段';
+  $('runPeak').textContent=s.peakCpu===null?'—':(s.peakCpu/10).toFixed(1)+'%';
+  $('runReconnect').textContent=s.samples?s.reconnects+' 次':'—';
+  const bars=$('runBins');
+  bars.replaceChildren();
+  s.bins.forEach((n,i)=>{
+    const bar=document.createElement('span');
+    bar.title=duration(i*interval)+' 至 '+duration((i+1)*interval)+' · '+n+' 份采样';
+    if(n)bar.className='received';
+    else if((i+1)*interval<=s.elapsed)bar.className='emptyMinute';
+    bars.append(bar);
+  });
+  const parts=['最长采样间隔 '+(s.longestGap/1000).toFixed(1)+' 秒','告警补传 '+s.events+' 个编号','重复补传 '+s.repeats+' 次'];
+  if(s.samples){
+    parts.push('观察到重启 '+s.reboots+' 次','串口异常 '+s.errors+' 次','缓冲溢出 '+s.overruns+' 次','接收重启 '+s.restarts+' 次');
+    if(s.lastReconnectMs!==null)parts.push('最近重连 '+(s.lastReconnectMs/1000).toFixed(2)+' 秒');
+  }
+  if(s.lastHeap!=null)parts.push('可用堆变化 '+(s.lastHeap-s.initialHeap)+' B');
+  if(s.scheduleSamples)parts.push('锁控跳过 '+s.missedPeriods+' 个周期','显示循环均值 '+Math.round(s.displaySum/s.scheduleSamples)+' 次/秒');
+  $('runInfo').textContent=parts.join(' · ');
+  const peak=s.peaks;
+  $('runPeaks').textContent=peak?'采样中最高的启动周期峰值 · 命令 '+peak.commandPeak+'/4 · 回执 '+peak.replyPeak+'/8 · 待补传告警 '+peak.alarmPeak+'/16':'';
+  $('runMemory').textContent=s.samples?'可用堆最低 '+s.minHeap+' B · 栈最小余量（锁控、屏幕、通信、存储） '+s.stack.join(' / ')+' B':'还没有收到新的性能帧。';
+  $('runDrops').textContent=s.samples?'命令入队失败 '+s.commandDrops+' 次 · 回执入队失败 '+s.replyDrops+' 次 · 告警淘汰 '+s.evicted+' 条 · 末次待补传 '+(s.pending??'未知')+(s.partial?' · 部分时段缺少队列数据':''):'';
+}
+async function refreshRun(){
+  const seq=++runSeq;
+  try{
+    const result=await call('/api/stability?id='+($('runList').value||0));
+    if(seq!==runSeq)return;
+    renderRun(result);
+    $('runError').textContent='';
+  }catch(e){
+    if(seq!==runSeq)return;
+    $('runError').textContent='记录状态暂时不可用，请等待重新连接。';
+    $('runState').textContent='同步中断';
+    $('runStart').disabled=$('runStop').disabled=true;
+  }
+}
+async function changeRun(action){
+  if(runSending)return;
+  const id=activeRun;
+  runSending=true;
+  runButtons();
+  $('runActionError').textContent='';
+  try{
+    await call('/api/stability',{action,id,minutes:Number($('runLength').value)});
+    $('runList').value='';
+  }catch(e){$('runActionError').textContent=e.message}
+  finally{runSending=false;await refreshRun()}
+}
+$('runList').onchange=refreshRun;
+$('runStart').onclick=()=>changeRun('start');
+$('runStop').onclick=()=>changeRun('stop');
+function renderPerformance(d){
+  const p=d?.performance;
+  const pct=n=>(n/10).toFixed(1)+'%';
+  const bytes=n=>n.toLocaleString('zh-CN')+' B';
+  canRecord=!!p?.queues;
+  if(!canRecord)$('runStart').disabled=true;
+  $('perfData').hidden=!p;
+  $('perfState').className='badge'+(p?' good':'');
+  $('perfState').textContent=p?'最近上报 '+time(p.at):!d?'服务中断':d.online?'等待上报':'离线';
+  $('perfHint').textContent=p?'CPU 为采样区间估算值。内存余量最低值、积压峰值和串口计数从本次启动开始统计。':
+    d?.online?'需要第九阶段或更新的固件。正常运行时约每 5 秒上报，升级期间暂停。':'设备和后台恢复连接后自动更新。';
+  $('taskRows').replaceChildren();
+  if(!p)return;
+  $('cpuLoad').textContent=pct(p.cpu);
+  $('heapFree').textContent=bytes(p.heap);
+  $('heapLow').textContent=bytes(p.minHeap);
+  $('rxPeak').textContent=bytes(p.rx.peak);
+  $('scheduleData').hidden=!p.scheduling;
+  if(p.scheduling){
+    $('lateTime').textContent=p.scheduling.maxLateMs+' ms';
+    $('missedPeriods').textContent=p.scheduling.missed+' 次';
+    $('displayRate').textContent=p.scheduling.displayHz+' 次/秒';
+  }
+  for(const t of p.tasks){
+    const row=$('taskRows').insertRow();
+    row.insertCell().textContent=t.name;
+    const bar=document.createElement('progress');
+    bar.max=1000;bar.value=t.cpu;bar.setAttribute('aria-hidden','true');
+    row.insertCell().append(bar,pct(t.cpu));
+    row.insertCell().textContent=bytes(t.minStack);
+  }
+  const q=p.queues;
+  $('queueInfo').textContent=q?'本次启动队列峰值 · 命令 '+q.commandPeak+'/4 · 回执 '+q.replyPeak+'/8 · 待补传告警 '+q.alarmPeak+'/16 · 当前待补传 '+q.pending+' 条':'';
+  const r=p.rx;
+  $('rxSummary').textContent='USART3 已接收 '+bytes(r.bytes)+' · 缓冲区溢出 '+r.overruns+' 次 · 接收重启 '+r.restarts+' 次';
+  $('rxDetail').textContent='DMA 缓冲区 2,048 B · 串口或 DMA 异常 '+r.errors+' 次 · 启动失败 '+r.startFailures+' 次'+
+    (r.errors?' · 最近错误码 0x'+r.lastError.toString(16).toUpperCase():'');
+}
+const screenButtons=[...$('screenActions').querySelectorAll('button')];
+let screenPending=null;
+function renderDiagnostics(d){
+  const p=d?.power;
+  $('powerStats').hidden=!p;
+  $('powerMode').className='badge'+(p?' good':'');
+  $('powerMode').textContent=p?(p.keep?'保持常亮':['自动 · 亮屏','自动 · 背光 25%','自动 · 息屏'][p.mode]):d?.online?'等待 v5 上报':'离线';
+  $('powerHelp').textContent=p?'按本次启动累计，空闲等待 '+p.idleEntries.toLocaleString('zh-CN')+' 次。常亮设置在复位后恢复为自动。':'设置只在设备在线并上报电源状态后可用。';
+  if(p){
+    const times=[p.on,p.dim,p.off],total=times.reduce((n,t)=>n+t,0);
+    ['onTime','dimTime','offTime'].forEach((id,i)=>{
+      $(id).textContent=duration(times[i]*1000);
+      $('powerBar').children[i].style.width=(total?times[i]/total*100:0)+'%';
+    });
+    $('wakeCount').textContent=p.wakes+' 次';
+  }
+  if(screenPending){
+    const {action,stamp,until}=screenPending;
+    const ok=p && p.at>stamp && (action==='wake'?p.mode===0:p.keep===(action==='keep'));
+    if(ok || Date.now()>until){
+      $('powerResult').textContent=ok?'设备已上报目标状态。':'未收到目标状态，请查看设备连接。';
+      screenPending=null;
+    }
+  }
+  for(const b of screenButtons)b.disabled=!p || !!screenPending ||
+    (b.dataset.mode==='keep' && p.keep) || (b.dataset.mode==='auto' && !p.keep);
+  if(!d?.diagnostics)return;
+  const {faults,versions}=d.diagnostics;
+  $('faultSummary').textContent=faults.length?'故障现场 · 最近 '+faults.length+' 条':'故障现场 · 暂无上报';
+  $('faultLog').replaceChildren();
+  for(const f of faults){
+    const li=document.createElement('li');
+    li.textContent=time(f.at)+' · '+f.label+' · '+f.taskName+' · '+(f.version?'v'+f.version:'普通版');
+    const values=['pc','lr','sp','cfsr','hfsr'];
+    const bits=parseInt(f.cfsr,16);
+    if(bits&128)values.push('mmfar');
+    if(bits&32768)values.push('bfar');
+    li.appendChild(document.createElement('code')).textContent=values.map(k=>k.toUpperCase()+' 0x'+f[k]).join(' · ');
+    $('faultLog').append(li);
+  }
+  $('firmwareLog').replaceChildren();
+  for(const v of versions){
+    const li=document.createElement('li');
+    li.textContent=time(v.at)+' · v'+v.version+' · '+v.label;
+    $('firmwareLog').append(li);
+  }
+}
+for(const button of screenButtons)button.onclick=async()=>{
+  if(screenPending)return;
+  const action=button.dataset.mode;
+  screenPending={action,stamp:lastPowerAt,until:Date.now()+15000};
+  for(const b of screenButtons)b.disabled=true;
+  $('powerResult').textContent='等待设备上报…';
+  try{await call('/api/screen',{action})}
+  catch(e){screenPending=null;$('powerResult').textContent=e.message}
+  refresh();
+};
+let lastPowerAt=0,lanKey='';
+function renderNetwork(n){
+  if(!n)return;
+  const dev=n.device;
+  const consistent=dev&&dev.qr&&dev.host===n.host&&dev.port===n.port;
+  $('lanLive').textContent=n.host?'电脑地址 '+n.host+'  ·  MQTT '+n.port+'  ·  网页 8088'+
+    (n.authenticated?'  ·  已认证':'  ·  等待设备认证'):'仅本机运行，请选择电脑连接路由器的网卡。';
+  $('lanDevice').textContent=dev?'设备上报 '+dev.host+':'+dev.port+'  ·  '+(dev.qr?'二维码 '+dev.url:'二维码生成失败'):'设备联网后将显示板端地址和二维码内容。';
+  $('lanState').textContent=!n.host?'请配置':!dev?'等待上报':consistent?'地址已核对':'请检查配置';
+  $('lanState').className='badge '+(consistent?'good':'warn');
+  $('lanForm').hidden=!n.local;
+  $('lanHelp').textContent=n.local?'保存后电脑立即切换监听地址，不会自动修改板子。地址有变化时，请按以下步骤同步到板子。':'请在电脑上打开 http://127.0.0.1:8088/admin 修改服务地址。';
+  const key=JSON.stringify([n.host,n.port,n.options]);
+  if(n.local&&lanKey!==key){
+    lanKey=key;
+    $('lanHost').replaceChildren(...n.options.map(o=>new Option(o.name+' · '+o.host,o.host)));
+    if(n.host)$('lanHost').value=n.host;
+    $('lanPort').value=n.port;
+    if(!n.host)$('lanPanel').open=true;
+  }
+}
+$('lanForm').onsubmit=async e=>{
+  e.preventDefault();
+  const host=$('lanHost').value,port=Number($('lanPort').value);
+  if(!host||!confirm('电脑将监听 '+host+':'+port+'。更换地址或端口可能中断板子连接，需要用手机重新配网。继续吗？'))return;
+  $('lanSave').disabled=true;
+  try{
+    const r=await call('/api/network',{host,port});
+    $('lanResult').textContent='电脑已保存 '+r.host+':'+r.port+'，请核对板端设置。';
+    await refresh();
+  }catch(err){$('lanResult').textContent=err.message}
+  finally{$('lanSave').disabled=false}
+};
+function render(d){
+  renderNetwork(d.network);
+  lastPowerAt=d.power?.at||0;
+  renderDiagnostics(d);
+  renderPerformance(d);
+  renderHealth(d);
+  renderAlarms(d);
+  const m=d.metrics;
+  $('today').textContent=m.today+' 笔';$('all').textContent='累计 '+m.total+' 笔 · 中止 '+m.cancelled+' 笔';
+  $('sum').textContent=money(m.todayRevenue);$('total').textContent=money(m.revenue);
+  $('percent').textContent=d.monitor?(100*d.monitor.connected/d.monitor.total).toFixed(1)+'%':'—';
+  if(d.monitor)$('samples').textContent='在线 '+d.monitor.connected+' / '+d.monitor.total+' 次采样';
+  $('alarmCount').textContent=(d.alarmCounts?.today||0)+' 次';
+  $('alarmText').textContent=d.alarm?('最近 '+time(d.alarm.occurred)+' · '+(d.alarm.cleared?'已解除':'待解除')+' · '+d.alarm.source):'最近无告警';
+  $('alarmCard').classList.toggle('active',d.state?.startsWith('ALARM '));
+  $('motion').textContent='移动检测 · '+(d.online?({MISSING:'未读到传感器',ARMED:'已布防',CALIBRATING:'请静置',PAUSED:'已暂停'}[d.motion]||'等待上报'):'离线');
+  $('online').textContent=d.online?'在线':'离线';
+  $('online').className='badge dot '+(d.online?'good':'warn');
+  $('live').textContent=d.online?states[d.state]:'等待设备上线';
+  const r=d.ongoing;
+  $('activity').textContent=r?(r.reason||names[r.status]+' · '+duration(r.duration)+' · '+price(r)):'暂无进行中的订单';
+  $('last').textContent='最近上报 '+time(d.seen);
+  if(!dirty){
+    $('base').value=(d.tariff.base/100).toFixed(2);$('extra').value=(d.tariff.extra/100).toFixed(2);
+    $('minutes').value=d.tariff.blockMs/60000;$('save').disabled=false;
+  }
+  page=d.page;$('count').textContent='共 '+d.count+' 笔 · '+page+' / '+d.pages+' 页';
+  $('prev').disabled=page===1;$('next').disabled=page===d.pages;
+  const key=JSON.stringify(d.rows);
+  if(key===lastRows)return;
+  lastRows=key;$('rows').replaceChildren();
+  if(!d.rows.length)$('rows').innerHTML='<tr><td class="empty" style="text-align:center" colspan="5">没有符合条件的订单</td></tr>';
+  for(const row of d.rows){
+    const tr=$('rows').insertRow();
+    const cell=tr.insertCell();cell.textContent=row.id;
+    cell.appendChild(document.createElement('small')).textContent=time(row.requested);
+    const status=tr.insertCell().appendChild(document.createElement('span'));
+    status.className='badge '+(row.status==='done'?'good':row.status==='cancelled'?'warn':'');
+    status.textContent=names[row.status];
+    tr.insertCell().textContent=duration(row.duration);tr.insertCell().textContent=price(row);
+    const button=tr.insertCell().appendChild(document.createElement('button'));
+    button.textContent='详情';button.onclick=()=>show(row);
+  }
+}
+async function call(url,data){
+  const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(5000),...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
+  if(response.status===403)location.reload();
+  const result=await response.json();if(!response.ok)throw Error(result.error);
+  return result;
+}
+let polling=false;
+async function refresh(automatic=false){
+  if (automatic===true && polling) return;
+  polling=true;
+  const v=++seq;
+  const args=new URLSearchParams({page,alarmPage,status:$('status').value,q:$('query').value});
+  try{
+    const d=await call('/api/admin?'+args);
+    if(v!==seq)return;
+    render(d);$('error').textContent='';$('sync').textContent='北京时间 · '+time(Date.now())+' 更新';
+    refreshRun();
+  }catch{if(v===seq){
+    renderPerformance(null);
+    renderDiagnostics(null);
+    ++runSeq;
+    $('runState').textContent='同步中断';
+    $('runStop').disabled=true;
+    $('error').textContent='服务连接中断，当前数据可能已过期。正在重试…';
+  }}finally{if(v===seq)polling=false}
+}
+$('query').oninput=$('status').onchange=()=>{page=1;refresh()};
+$('next').onclick=()=>{page++;refresh()};$('prev').onclick=()=>{page--;refresh()};
+$('pricing').oninput=()=>{dirty=true;$('feedback').textContent='尚未保存'};
+$('pricing').onsubmit=async e=>{
+  e.preventDefault();$('save').disabled=true;
+  try{
+    await call('/api/tariff',{base:Math.round($('base').value*100),extra:Math.round($('extra').value*100),minutes:Number($('minutes').value)});
+    dirty=false;$('feedback').textContent='已保存，下次开锁生效';refresh();
+  }catch(err){$('feedback').textContent=err.message}
+  finally{$('save').disabled=false}
+};
+let otaSeq=0,otaSending=false;
+async function refreshOta(){
+  const seq=++otaSeq;
+  try{
+    const {device,versions,canStart,job}=await call('/api/ota');
+    if(seq!==otaSeq)return;
+    const targets=versions.filter(v=>v>(device?.version||0));
+    const select=$('otaVersion');
+    if(select.dataset.targets!==JSON.stringify(targets)){
+      select.dataset.targets=JSON.stringify(targets);
+      select.replaceChildren(...targets.map(v=>new Option('版本 '+v,v)));
+      if(!targets.length)select.add(new Option('暂无新版本',''));
+    }
+    $('firmware').textContent=device?'版本 '+device.version+' · '+device.phase:'未收到版本信息';
+    $('otaStart').disabled=otaSending||!canStart||!targets.length;
+    select.disabled=$('otaStart').disabled;
+    $('otaCancel').hidden=!job?.canCancel;
+    $('otaCancel').disabled=otaSending;
+    $('otaProgress').hidden=!job?.active;
+    let hint=!device?'首次升级需安装带引导程序的配套固件，设备在线后自动读取版本。':
+      !device.available?'请检查外部存储和升级分区。':!canStart?'请等待车辆锁定、布防且无进行中的订单。':
+      targets.length?'升级时请保持供电，下载结束后设备会自动重启。':'本机没有更高版本的升级包。';
+    if(job){
+      $('otaProgress').max=job.size;$('otaProgress').value=job.offset;
+      hint='版本 '+job.version+' · '+job.note+(job.active?' · '+Math.floor(100*job.offset/job.size)+'%':'。 '+hint);
+    }
+    $('otaInfo').textContent=hint;
+  }catch{if(seq===otaSeq){$('otaStart').disabled=true;$('otaInfo').textContent='无法获取升级状态'}}
+}
+async function otaAction(action){
+  const version=Number($('otaVersion').value);
+  if(action==='start'&&!confirm('确认升级到版本 '+version+'？请确认供电稳定，升级期间暂停用车。'))return;
+  otaSending=true;$('otaStart').disabled=$('otaCancel').disabled=true;
+  $('otaError').textContent='';
+  try{await call('/api/ota',{action,version})}
+  catch(e){$('otaError').textContent=e.message}
+  finally{otaSending=false;refreshOta()}
+}
+$('otaStart').onclick=()=>otaAction('start');
+$('otaCancel').onclick=()=>otaAction('cancel');
+refreshOta();setInterval(()=>{if(!document.hidden)refreshOta()},2500);
+$('exit').hidden=location.hostname==='127.0.0.1';
+$('exit').onclick=async()=>{await call('/api/logout',{});location.reload()};
+refresh();setInterval(()=>{if(!document.hidden)refresh(true)},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+</script></html>

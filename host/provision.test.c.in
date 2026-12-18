@@ -1,0 +1,103 @@
+/* 用虚拟时钟、无线模块及存储接口运行正式配置状态机。 */
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include "Services/provision.h"
+typedef uint32_t TickType_t;
+static unsigned now;
+#define xTaskGetTickCount() now
+#define configTICK_RATE_HZ 1000U
+#define taskENTER_CRITICAL() ((void)0)
+#define taskEXIT_CRITICAL() ((void)0)
+#define __DMB() ((void)0)
+#define __HAL_RCC_RNG_CLK_ENABLE() ((void)0)
+#define __HAL_RCC_RNG_CLK_DISABLE() ((void)0)
+#define RNG_CR_RNGEN 4U
+#define RNG_SR_DRDY 1U
+#define RNG_SR_CECS 2U
+#define RNG_SR_SECS 4U
+static struct {uint32_t SR,DR,CR;} rng={1,12,0};
+#define RNG (&rng)
+static bool updating,allowed,flash,inject,stop,joinError,storeMode;
+static unsigned writes,joins,persisted;
+static Endpoint disk={NET_DEFAULT_HOST,NET_DEFAULT_PORT};
+static const char *body;
+static bool ota_busy(void){return updating;}
+static void WifiRxWake(void){}
+static void EndpointLoad(Endpoint *v){*v=disk;}
+static bool EndpointSave(const Endpoint *v){
+    writes++;
+    if(!flash)return false;
+    disk=*v;
+    return true;
+}
+#include "Services/provision.c"
+bool WifiAt(const char *s,unsigned delay){
+    (void)delay;
+    if(!strcmp(s,"AT+SYSSTORE=0\r\n"))storeMode=false;
+    if(!strcmp(s,"AT+SYSSTORE=1\r\n")||!strcmp(s,"AT+RST\r\n"))storeMode=true;
+    if(!strncmp(s,"AT+CWJAP=",9)){
+        joins++;
+        if(storeMode){persisted++;if(joinError)return false;}
+    }
+    return true;
+}
+void WifiDelay(unsigned ms){
+    now+=ms;
+    NetStorageStep();
+    if(stage!=SETUP_HOTSPOT)return;
+    if(stop){NetCancel();return;}
+    if(inject){
+        inject=false;
+        char payload[512],http[800];
+        snprintf(payload,sizeof payload,"ticket=%s&%s",ticket,body);
+        snprintf(http,sizeof http,"POST /save HTTP/1.1\r\nHost: 192.168.4.1\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: %u\r\n\r\n%s",(unsigned)strlen(payload),payload);
+        for(const char *p=http;*p;p++)PortalData(0,*p);
+    }
+}
+void WifiPortal(bool active){(void)active;PortalReset();}
+bool WifiRespond(int id,const char *s){return id==0&&strstr(s,"200 OK")!=NULL;}
+bool WifiAssociated(void){return true;}
+bool WifiTestBroker(const Endpoint *e){return allowed&&EndpointValid(e);}
+static void run(const char *formText){
+    writes=joins=persisted=0;
+    body=formText;
+    inject=formText!=NULL;
+    NetKey();
+    assert(NetRequested());
+    NetSetupRun();
+    assert(!NetBusy()&&!code[0]&&!candidate.password[0]&&!ticket[0]);
+    NetInit();
+    assert(!strcmp(server.host,disk.host)&&server.port==disk.port);
+}
+int main(void){
+    const char *formText="ssid=Test&password=test1234&host=10.0.0.3&port=2883";
+    NetInit();
+    updating=true;NetKey();assert(!NetBusy());updating=false;
+    stop=true;run(NULL);assert(!writes);stop=false;
+    unsigned t=now;
+    run(NULL);assert(!writes&&now-t>=180000);
+    flash=true;allowed=false;
+    run(formText);assert(!writes&&joins==1&&!persisted);
+    flash=false;allowed=true;
+    run(formText);assert(writes==1&&!persisted&&!strcmp(server.host,NET_DEFAULT_HOST));
+    flash=true;joinError=true;
+    run(formText);assert(writes==2&&persisted==1&&!strcmp(server.host,NET_DEFAULT_HOST));
+    joinError=false;
+    run(formText);assert(writes==1&&persisted==1&&joins==2&&!strcmp(server.host,"10.0.0.3"));
+    run("ssid=&password=&host=172.19.0.1&port=1884");
+    assert(!joins&&writes==1&&server.port==1884);
+    run("reset=1");assert(!joins&&writes==1&&server.port==1883&&!strcmp(server.host,NET_DEFAULT_HOST));
+    Endpoint e;
+    const char *msg="TOTO1:192.168.31.68:1883";
+    assert(!DecodeBeacon("TOTO1:8.8.8.8:80",strlen("TOTO1:8.8.8.8:80"),&e));
+    assert(!DecodeBeacon(msg,strlen(msg)+1,&e));
+    assert(DecodeBeacon(msg,strlen(msg),&e));
+    writes=0;allowed=false;assert(!NetTryServer(&e)&&!writes);
+    allowed=true;updating=true;assert(!NetTryServer(&e)&&!writes);
+    updating=false;flash=false;assert(!NetTryServer(&e)&&!strcmp(server.host,NET_DEFAULT_HOST));
+    flash=true;assert(NetTryServer(&e));NetInit();
+    assert(!strcmp(server.host,e.host)&&!NetTryServer(&e)&&writes==2);
+    puts("配网状态机模拟通过，覆盖退出、超时、升级互斥、连接与写入失败、回退、重载及默认值");
+}

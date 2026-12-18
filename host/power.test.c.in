@@ -1,0 +1,66 @@
+/* 仅在电脑端编译，替代板上输入和输出，直接测试正式的节能状态机。 */
+#include <assert.h>
+#include <string.h>
+#include <stdio.h>
+#include "Services/power.h"
+#include "Services/power_policy.h"
+#include "Services/schedule.h"
+#include "Bsp/panel.h"
+
+static unsigned brightness, sleeps;
+void DisplayWake(void) {}
+static bool touch;
+static char report[160];
+
+void PanelInit(void) { brightness=100; }
+void PanelBrightness(unsigned value) { brightness=value; }
+bool PanelTouched(void) { return touch; }
+static void WifiProbeQueueMessage(const char *msg) { strcpy(report,msg); }
+
+#define taskENTER_CRITICAL() ((void)0)
+#define taskEXIT_CRITICAL() ((void)0)
+#define __DSB() ((void)0)
+#define __ISB() ((void)0)
+#define __WFI() (++sleeps)
+#define WIFI_STATUS_MESSAGE_SIZE sizeof(report)
+#include "Services/power.c"
+
+int main(void)
+{
+    assert(DisplayWaitMs(0)==5 && DisplayWaitMs(12)==12 && DisplayWaitMs(UINT32_MAX)==20);
+    assert(MissedPeriods(9)==0 && MissedPeriods(10)==1 && MissedPeriods(39)==3);
+    uint32_t before=UINT32_MAX-3U,after=17U;
+    assert(MissedPeriods(after-before)==2);
+    /* 让首次息屏跨越 32 位 tick 回绕。 */
+    const uint32_t start=UINT32_MAX-50000U;
+    PowerInit(start);
+    vApplicationIdleHook();
+    assert(sleeps==1);
+    assert(!PowerUpdate(start+29999U,false,true,7) && brightness==100);
+    assert(!PowerUpdate(start+30000U,false,true,7) && brightness==25);
+    assert(!PowerUpdate(start+119999U,false,true,7) && brightness==25);
+    assert(PowerUpdate(start+120000U,false,true,7) && brightness==0);
+    assert(!strcmp(report,"POWER:00000007:2:0:30:90:0:0:1"));
+    assert(PowerKeyDown());
+    assert(!PowerUpdate(start+124000U,false,true,7) && brightness==100);
+    assert(!strcmp(report,"POWER:00000007:0:0:30:90:4:1:1"));
+    assert(!PowerKeyDown());
+    assert(!PowerUpdate(start+124001U,false,true,7));
+    assert(PowerUpdate(start+244001U,false,true,7));
+    touch=true;
+    assert(!PowerUpdate(start+244020U,false,true,7));
+    touch=false;
+    PowerRequest(SCREEN_KEEP);
+    assert(!PowerUpdate(start+244100U,false,true,7));
+    assert(!PowerUpdate(start+500000U,false,true,7) && brightness==100);
+    PowerRequest(SCREEN_AUTO);
+    assert(!PowerUpdate(start+500001U,false,true,7));
+    assert(PowerUpdate(start+620001U,false,true,7));
+    PowerRequest(SCREEN_WAKE);
+    assert(!PowerUpdate(start+620002U,false,true,7));
+    assert(PowerUpdate(start+740002U,false,false,7));
+    assert(!PowerUpdate(start+740022U,true,false,7) && brightness==100);
+    assert(!PowerUpdate(start+740023U,false,true,7));
+    assert(strstr(report,"POWER:00000007:0:0:")==report);
+    return 0;
+}
